@@ -4,9 +4,6 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MaidenScript/twitch-analytics.git"
@@ -20,11 +17,14 @@
   },
   "homepage": "https://github.com/MaidenScript/twitch-analytics#readme",
   "workspaces": [
-    "pacakges/*"
+    "packages/*"
   ],
   "scripts": {
-    "dev:server": "npm run dev --workspaces=pacakges/server",
-    "dev:web": "npm run dev --workspaces=packages/web",
-    "dev": "tsx watch src/index.ts"
+    "dev:server": "npm run dev -w pacakges/server",
+    "dev:web": "npm run dev -w packages/web"
+  },
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true,
+    "esbuild@0.28.2": true
   }
 }

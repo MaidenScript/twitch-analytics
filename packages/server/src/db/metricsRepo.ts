@@ -12,67 +12,73 @@ export function initSchema(): void {
   db.exec(sql);
 }
 
-export interface DailyMetricRow {
-  date: string; // YYY-MM-DD
+export const METRIC_COLUMNS = [
+  'average_viewers',
+  'follows',
+  'minutes_streamed',
+  'minutes_watched',
+  'live_views',
+  'max_viewers',
+  'unique_viewers',
+  'engaged_viewers',
+  'hosts_and_raids_viewers_pct',
+  'chatters',
+  'chat_messages',
+  'clips_created',
+  'clip_views',
+  'featured_clip_views',
+  'unfeatured_clip_views',
+  'ad_breaks_minutes',
+  'ad_time_seconds_per_hour',
+  'sub_revenue',
+  'prime_revenue',
+  'gifted_subs_revenue',
+  'bits_revenue',
+  'ad_revenue',
+  'turbo_revenue',
+  'game_sales_revenue',
+  'extensions_revenue',
+  'bounties_revenue',
+  'other_bits_interactions_revenue',
+  'new_engaged_viewers',
+  'returning_engaged_viewers',
+  'prime_subs',
+  'total_paid_subs',
+  'tier_1_subs',
+  'tier_2_subs',
+  'tier_3_subs',
+  'total_gifted_subs',
+  'gifted_tier_1_subs',
+  'gifted_tier_2_subs',
+  'gifted_tier_3_subs',
+  'total_multi_month_gifted_subs',
+  'multi_month_gifted_tier_1_subs',
+  'multi_month_gifted_tier_2_subs',
+  'multi_month_gifted_tier_3_subs',
+] as const;
+
+export type MetricColumn = (typeof METRIC_COLUMNS)[number];
+
+export type DailyMetricRow = {
+  date: string; // YYYY-MM-DD
   raw_date_label: string | null;
   source_filename: string | null;
+} & Record<MetricColumn, number | null>;
 
-  average_viewers: number | null;
-  follows: number | null;
-  minutes_watched: number | null;
-  live_views: number | null;
-  max_viewers: number | null;
-  unique_viewers: number | null;
-  engaged_viewers: number | null;
-  new_engaged_viewers: number | null;
-  returning_engaged_viewers: number | null;
-}
+const ALL_COLUMNS = ['date', 'raw_date_label', 'source_filename', ...METRIC_COLUMNS];
+
+const columnList = ALL_COLUMNS.join(', ');
+const valueList = ALL_COLUMNS.map((column) => `@${column}`).join(', ');
+const updateList = ALL_COLUMNS.filter((column) => column !== 'date')
+  .map((column) => `${column} = excluded.${column}`)
+  .join(', ');
 
 export function upsertDailyMetric(row: DailyMetricRow): void {
   const stmt = db.prepare(`
-      INSERT INTO daily_metrics (
-      date,
-      raw_date_label,
-      source_filename,
-      average_viewers,
-      follows,
-      minutes_watched,
-      live_views,
-      max_viewers,
-      unique_viewers,
-      engaged_viewers,
-      new_engaged_viewers,
-      returning_engaged_viewers,
-      updated_at
-      ) VALUES (
-      @date,
-      @raw_date_label,
-      @source_filename,
-      @average_viewers,
-      @follows,
-      @minutes_watched,
-      @live_views,
-      @max_viewers,
-      @unique_viewers,
-      @engaged_viewers,
-      @new_engaged_viewers,
-      @returning_engaged_viewers,
-      datetime('now')
-       )
-      ON CONFLICT(date) DO UPDATE SET
-        raw_date_label = excluded.raw_date_label,
-        source_filename = excluded.raw_date_label,
-        average_viewers = excluded.average_viewers,
-        follows = excluded.follows,
-        minutes_watched = excluded.minutes_watched,
-        live_views = excluded.live_views,
-        max_viewers = excluded.max_viewers,
-        unique_viewers = excluded.unique_viewers,
-        engaged_viewers = excluded.engaged_viewers,
-        new_engaged_viewers = excluded.new_engaged_viewers,
-        returning_engaged_viewers = excluded.returning_engaged_viewers,
-        updated_at = datetime('now')
-    `);
+    INSERT INTO daily_metrics (${columnList})
+    VALUES (${valueList})
+    ON CONFLICT(date) DO UPDATE SET ${updateList}, updated_at = datetime('now')
+  `);
 
   stmt.run(row);
 }

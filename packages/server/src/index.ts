@@ -3,6 +3,7 @@ import multer from 'multer';
 import { importCsv } from './csv/importCsv.js';
 import { getDailyMetrics, initSchema } from './db/metricsRepo.js';
 import { read } from 'node:fs';
+import { rollup } from './analytics/rollup.js';
 
 const app = express();
 const port = Number(process.env.PORT ?? 3001);
@@ -45,10 +46,11 @@ app.get('/api/metrics', (req, res) => {
     return;
   }
 
-  const rows = getDailyMetrics(from, to);
+  const stored = getDailyMetrics(from, to);
   res.json({
-    range: { from: rows[0]?.date ?? null, to: rows.at(-1)?.date ?? null },
-    rows,
+    range: { from: stored[0]?.date ?? null, to: stored.at(-1)?.date ?? null },
+    summary: rollup(stored),
+    rows: stored,
   });
 });
 

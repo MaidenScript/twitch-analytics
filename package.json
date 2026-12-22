@@ -20,7 +20,7 @@
     "packages/*"
   ],
   "scripts": {
-    "dev:server": "npm run dev -w pacakges/server",
+    "dev:server": "npm run dev -w packages/server",
     "dev:web": "npm run dev -w packages/web"
   },
   "allowScripts": {

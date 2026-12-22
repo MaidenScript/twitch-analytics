@@ -92,3 +92,23 @@ export function upsertDailyMetrics(rows: DailyMetricRow[]): void {
 
   saveAll(rows);
 }
+
+export function getDailyMetrics(from?: string, to?: string): DailyMetricRow[] {
+  const conditions: string[] = [];
+  const params: string[] = [];
+
+  if (from) {
+    conditions.push('date >= ?');
+    params.push(from);
+  }
+
+  if (to) {
+    conditions.push('date <= ?');
+    params.push(to);
+  }
+
+  const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  const sql = `SELECT ${columnList} FROM daily_metrics ${where} ORDER BY date`;
+
+  return db.prepare(sql).all(...params) as DailyMetricRow[];
+}

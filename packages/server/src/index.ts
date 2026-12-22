@@ -1,7 +1,8 @@
 import express from 'express';
 import multer from 'multer';
 import { importCsv } from './csv/importCsv.js';
-import { initSchema } from './db/metricsRepo.js';
+import { getDailyMetrics, initSchema } from './db/metricsRepo.js';
+import { read } from 'node:fs';
 
 const app = express();
 const port = Number(process.env.PORT ?? 3001);
@@ -14,6 +15,41 @@ initSchema();
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
+});
+
+function readDateParam(value: unknown, name: string): string | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  const isIsoShape = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  if (!isIsoShape || !new Date(`${value}T00:00:00Z`).toISOString().startsWith(value)) {
+    throw new Error(`"${name}" must be a real date written like 2026-12-20`);
+  }
+
+  return value;
+}
+
+app.get('/api/metrics', (req, res) => {
+  let from: string | undefined;
+  let to: string | undefined;
+
+  try {
+    from = readDateParam(req.query.from, 'from');
+    to = readDateParam(req.query.to, 'to');
+    if (from && to && from > to) {
+      throw new Error('"from" must not be after "to"');
+    }
+  } catch (error) {
+    res.status(400).json({ error: (error as Error).message });
+    return;
+  }
+
+  const rows = getDailyMetrics(from, to);
+  res.json({
+    range: { from: rows[0]?.date ?? null, to: rows.at(-1)?.date ?? null },
+    rows,
+  });
 });
 
 app.post('/api/import', upload.single('file'), (req, res) => {

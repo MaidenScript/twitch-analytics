@@ -82,3 +82,13 @@ export function upsertDailyMetric(row: DailyMetricRow): void {
 
   stmt.run(row);
 }
+
+export function upsertDailyMetrics(rows: DailyMetricRow[]): void {
+  const saveAll = db.transaction((items: DailyMetricRow[]) => {
+    for (const item of items) {
+      upsertDailyMetric(item);
+    }
+  });
+
+  saveAll(rows);
+}
